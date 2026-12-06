@@ -1060,3 +1060,19 @@ bg.sofia.uni.fmi.mjt.uno.command.exceptions.IncorrectCommand: Unknown command
 	at bg.sofia.uni.fmi.mjt.uno.nio.Server.read(Server.java:140)
 	at bg.sofia.uni.fmi.mjt.uno.nio.Server.main(Server.java:60)
 ----------------------------------------
+MESSAGE: Unknown command
+STACKTRACE:
+bg.sofia.uni.fmi.mjt.uno.command.exceptions.IncorrectCommand: Unknown command
+	at bg.sofia.uni.fmi.mjt.uno.command.CommandFactory.create(CommandFactory.java:66)
+	at bg.sofia.uni.fmi.mjt.uno.pipeline.CommandHandler.handleCommand(CommandHandler.java:32)
+	at bg.sofia.uni.fmi.mjt.uno.nio.Server.read(Server.java:146)
+	at bg.sofia.uni.fmi.mjt.uno.nio.Server.main(Server.java:61)
+----------------------------------------
+MESSAGE: Unknown command
+STACKTRACE:
+bg.sofia.uni.fmi.mjt.uno.command.exceptions.IncorrectCommand: Unknown command
+	at bg.sofia.uni.fmi.mjt.uno.command.CommandFactory.create(CommandFactory.java:66)
+	at bg.sofia.uni.fmi.mjt.uno.pipeline.CommandHandler.handleCommand(CommandHandler.java:32)
+	at bg.sofia.uni.fmi.mjt.uno.nio.Server.read(Server.java:146)
+	at bg.sofia.uni.fmi.mjt.uno.nio.Server.main(Server.java:61)
+----------------------------------------

@@ -1,3 +1,4 @@
+
 package bg.sofia.uni.fmi.mjt.uno.pipeline;
 
 import bg.sofia.uni.fmi.mjt.uno.players.Player;
@@ -8,16 +9,23 @@ import java.nio.ByteBuffer;
 import java.nio.channels.SelectionKey;
 import java.nio.channels.SocketChannel;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayDeque;
 import java.util.Objects;
+import java.util.Queue;
 
 public final class Session {
 
     private static final int BUFFER_SIZE = 1024;
+    private static final String MESSAGE_DELIMITER = "\0";
 
     private final SocketChannel channel;
     private SelectionKey selectionKey;
     private final ByteBuffer readBuffer;
     private final StringBuilder readStringBuilder;
+
+    private final Queue<ByteBuffer> writeQueue;
+    private final StringBuilder responseBuilder;
+    private boolean collectingResponse;
 
     private Player player;
 
@@ -26,6 +34,11 @@ public final class Session {
         this.selectionKey = null;
         this.readBuffer = ByteBuffer.allocate(BUFFER_SIZE);
         this.readStringBuilder = new StringBuilder();
+
+        this.writeQueue = new ArrayDeque<>();
+        this.responseBuilder = new StringBuilder();
+        this.collectingResponse = false;
+
         this.player = null;
     }
 
@@ -78,18 +91,59 @@ public final class Session {
         return line;
     }
 
-    public void write(String message) throws IOException {
-        byte[] bytes = message.getBytes(StandardCharsets.UTF_8);
-        ByteBuffer buf = ByteBuffer.wrap(bytes);
+    public synchronized void beginResponse() {
+        responseBuilder.setLength(0);
+        collectingResponse = true;
+    }
 
-        synchronized (channel) {
-            while (buf.hasRemaining()) {
-                int written = channel.write(buf);
-                if (written == 0) {
-//                  partial/zero write
-                    break;
-                }
+    public synchronized void finishResponse() {
+        if (!collectingResponse) {
+            return;
+        }
+
+        enqueueMessage(responseBuilder.toString());
+
+        responseBuilder.setLength(0);
+        collectingResponse = false;
+    }
+
+    public synchronized void write(String message) throws IOException {
+        if (collectingResponse) {
+            responseBuilder.append(message);
+        } else {
+            enqueueMessage(message);
+        }
+    }
+
+    private void enqueueMessage(String message) {
+        if (selectionKey == null || !selectionKey.isValid()) {
+            return;
+        }
+
+        byte[] bytes = (message + MESSAGE_DELIMITER).getBytes(StandardCharsets.UTF_8);
+        writeQueue.add(ByteBuffer.wrap(bytes));
+
+        selectionKey.interestOps(selectionKey.interestOps() | SelectionKey.OP_WRITE);
+        selectionKey.selector().wakeup();
+    }
+
+    public synchronized void writePending() throws IOException {
+        while (!writeQueue.isEmpty()) {
+            ByteBuffer buffer = writeQueue.peek();
+
+            channel.write(buffer);
+
+            if (buffer.hasRemaining()) {
+                return;
             }
+
+            writeQueue.remove();
+        }
+
+        if (selectionKey != null && selectionKey.isValid()) {
+            selectionKey.interestOps(
+                selectionKey.interestOps() & ~SelectionKey.OP_WRITE
+            );
         }
     }
 
