@@ -21,7 +21,7 @@ import static bg.sofia.uni.fmi.mjt.uno.pipeline.CommandHandler.handleCommand;
 public final class Server {
 
     private static final String HOST = "0.0.0.0";
-    private static final int PORT = 4444;
+    private static final int PORT = 4445;
 
     private static final String PROTOCOL_DELIMITER = "\n";
 

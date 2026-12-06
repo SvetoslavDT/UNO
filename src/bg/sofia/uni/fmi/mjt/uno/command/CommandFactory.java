@@ -4,6 +4,7 @@ import bg.sofia.uni.fmi.mjt.uno.cards.enums.ColorType;
 import bg.sofia.uni.fmi.mjt.uno.command.commands.AcceptEffectCommand;
 import bg.sofia.uni.fmi.mjt.uno.command.commands.CreateGameCommand;
 import bg.sofia.uni.fmi.mjt.uno.command.commands.DrawCommand;
+import bg.sofia.uni.fmi.mjt.uno.command.commands.HelpCommand;
 import bg.sofia.uni.fmi.mjt.uno.command.commands.JoinCommand;
 import bg.sofia.uni.fmi.mjt.uno.command.commands.LeaveCommand;
 import bg.sofia.uni.fmi.mjt.uno.command.commands.ListGamesCommand;
@@ -44,6 +45,7 @@ public final class CommandFactory {
         List<String> words = tokenize(commandLine);
 
         return switch (words.getFirst()) {
+            case "help" -> helpCorrectness(words, session);
             case "register" -> registerCorrectness(words, session);
             case "login" -> loginCorrectness(words, session);
             case "logout" -> logoutCorrectness(words, session);
@@ -80,6 +82,11 @@ public final class CommandFactory {
         }
 
         return profoundTokens;
+    }
+
+    private static Command helpCorrectness(List<String> tokens, Session session) throws IncorrectCommand {
+        checkSize(tokens.size(), SIZE_ONE);
+        return new HelpCommand(session);
     }
 
     private static Command registerCorrectness(List<String> tokens, Session session)

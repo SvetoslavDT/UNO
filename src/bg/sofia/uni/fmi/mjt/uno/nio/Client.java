@@ -11,7 +11,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 public final class Client {
 
-    private static final int SERVER_PORT = 4444;
+    private static final int SERVER_PORT = 4445;
     private static final String SERVER_HOST = "localhost";
     static final int BUFFER_SIZE = 4096;
     private static final String LINE_DELIMITER = System.lineSeparator();
