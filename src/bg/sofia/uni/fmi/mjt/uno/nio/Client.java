@@ -40,7 +40,8 @@ public final class Client {
                     break;
                 }
 
-                String line = scanner.nextLine().trim();
+                // Removed trim()
+                String line = scanner.nextLine();
 
                 if (line.equalsIgnoreCase("quit")) {
                     running.set(false);
