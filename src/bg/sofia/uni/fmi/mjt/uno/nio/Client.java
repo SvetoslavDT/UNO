@@ -36,6 +36,7 @@ public final class Client {
 
             while (running.get()) {
                 if (!scanner.hasNextLine()) {
+                    running.set(false);
                     break;
                 }
 
@@ -49,6 +50,7 @@ public final class Client {
                 sendLine(socketChannel, line);
             }
 
+            socketChannel.close();
             serverReaderThread.join();
 
         } catch (IOException | InterruptedException e) {
@@ -116,14 +118,15 @@ public final class Client {
                         idx + MESSAGE_DELIMITER.length()
                     );
 
-                    System.out.print(LINE_DELIMITER);
-                    System.out.print(message);
+                    if (!message.isEmpty()) {
+                        System.out.print(LINE_DELIMITER + message);
 
-                    if (!message.endsWith("\n")) {
-                        System.out.print(LINE_DELIMITER);
+                        if(message.endsWith("\n")) {
+                            System.out.print(LINE_DELIMITER);
+                        }
                     }
 
-                    // System.out.print("> ");
+                    System.out.print("> ");
                 }
             }
 

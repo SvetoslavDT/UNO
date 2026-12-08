@@ -46,7 +46,6 @@ public class HelpCommand implements Command {
             show-hand
             show-last-card
             show-played-cards
-            show-players
             play --card-id=<card-id>
             play-choose --card-id=<card-id> --color=<red/green/blue/yellow>
             play-plus-four --card-id=<card-id> --color=<color>
