@@ -204,13 +204,13 @@ public class Game {
     }
 
     public boolean canPlayerDraw(String username) {
-        if (spectatingPlayers.contains(username)) {
+        if (spectatingPlayers.contains(username) || awaitingInitialColor) {
             return false;
         }
 
         Card topCard = putDeck.peekTopCard();
 
-        for (var card : players.get(username).getDeck().getCards()) {
+        for (Card card : players.get(username).getDeck().getCards()) {
             if (card.canBePlayed(topCard, currentColorType)) {
                 return false;
             }
@@ -220,31 +220,39 @@ public class Game {
     }
 
     private void drawCard(String username) {
-        Card drawnCard = drawDeck.getTopCard();
-        players.get(username).drawCard(drawnCard);
-
-        if (drawDeck.getSize() == 0) {
+        if (drawDeck.getSize() == 0 && putDeck.getSize() > 1) {
             Card topCard = putDeck.getTopCard();
-            for (int i = 0; i < putDeck.getSize(); ++i) {
+            while(putDeck.getSize() > 0) {
                 drawDeck.putCard(putDeck.getTopCard());
             }
+            drawDeck.shuffleDeck();
             putDeck.putCard(topCard);
+        }
+
+        Card drawnCard = drawDeck.getTopCard();
+        if (drawnCard != null) {
+            players.get(username).drawCard(drawnCard);
         }
     }
 
     public void playerDrawCard(String username)
-        throws WrongInGameAction, InvalidGameStatusForAction, PlayerNotInGame, PlayerNotInTurn {
+        throws WrongInGameAction, InvalidGameStatusForAction, PlayerNotInGame, PlayerNotInTurn,
+        PendingEffectNotAccepted {
         throwExceptionIfGameHasNotStarted();
         throwExceptionIfPlayerIsSpectating(username);
         throwExceptionIfPlayerNotInGame(username);
         throwExceptionIfNotPlayersTurn(username);
+
+        if (pendingEffect != null) {
+            throw new PendingEffectNotAccepted("Pending effect must be accepted first");
+        }
         if (!canPlayerDraw(username)) {
             throw new WrongInGameAction("Cannot draw");
         }
 
         drawCard(username);
         Card drawnCard = players.get(username).getDeck().peekTopCard();
-        if (!drawnCard.canBePlayed(putDeck.peekTopCard(), currentColorType)) {
+        if (drawnCard != null && !drawnCard.canBePlayed(putDeck.peekTopCard(), currentColorType)) {
             movePlayerIndex();
         }
     }
@@ -413,7 +421,6 @@ public class Game {
         throwExceptionIfPlayerIsSpectating(username);
         throwExceptionIfPlayerNotInGame(username);
         throwExceptionIfNotPlayersTurn(username);
-        firstCardChangeColor(chosenColor);
 
         if (pendingEffect != null) {
             throw new PendingEffectNotAccepted("Pending effect must be accepted first");
@@ -424,9 +431,11 @@ public class Game {
         }
 
         Card handCard = players.get(username).getDeck().getSpecificCard(cardId);
-        if (!handCard.canBePlayed(putDeck.peekTopCard(), currentColorType)) {
+        if (!awaitingInitialColor && !handCard.canBePlayed(putDeck.peekTopCard(), currentColorType)) {
             throw new WrongInGameAction("Can not play this specific card");
         }
+
+        firstCardChangeColor(chosenColor);
     }
 
     public GameStatus getStatus() {

@@ -101,7 +101,7 @@ public class Deck {
         cardMap.put(card.getId(), card);
     }
 
-    private void shuffleDeck() {
+    public void shuffleDeck() {
         Collections.shuffle(cards);
     }
 
