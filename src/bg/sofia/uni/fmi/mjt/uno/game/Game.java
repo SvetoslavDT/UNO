@@ -272,19 +272,13 @@ public class Game {
             throw new MaximumNumberOfPlayersReached("Maximum number of " + maxNumberOfPlayers + " players reached");
         }
 
-        if (username != null) {
-            if (hasPlayer(username)) {
-                throw new PlayerWithThatUsernameAlreadyLogged("User \"" + username + "\" already is logged");
-            }
-            player.setGameName(username);
-        } else {
-            if (hasPlayer(player.getUsername())) {
-                throw new PlayerWithThatUsernameAlreadyLogged("User \"" + player.getUsername()
-                    + "\" already is logged");
-            }
-            player.setGameName(player.getUsername());
+        String chosenName = (username != null) ? username : player.getUsername();
+        if (isDisplayNameTaken(chosenName)) {
+            throw new PlayerWithThatUsernameAlreadyLogged(
+                "Display name \"" + chosenName + "\" is already taken in this game");
         }
 
+        player.setGameName(chosenName);
         players.put(player.getUsername(), player);
         playerTurns.add(player.getUsername());
 
@@ -405,13 +399,22 @@ public class Game {
     }
 
     private boolean checkIfPlayerWins(String username) throws PlayerNotInGame {
-        if (players.get(username).getDeck().getSize() == 0) {
+        Player winner = players.get(username);
+
+        if (winner.getDeck().getSize() == 0) {
             gameSummary.addWinner(username);
             removePlayer(username);
+            winner.setInGame(Optional.of(gameID));
             spectatingPlayers.add(username);
             return true;
         }
         return false;
+    }
+
+    public void removeSpectator(Player player) {
+        spectatingPlayers.remove(player.getUsername());
+        player.setInGame(Optional.empty());
+        player.setGameName(null);
     }
 
     private void playCardActionChecks(String username, short cardId, Optional<ColorType> chosenColor)
@@ -461,6 +464,11 @@ public class Game {
     public Player getPlayer(String username) throws PlayerNotInGame {
         throwExceptionIfPlayerNotInGame(username);
         return players.get(username);
+    }
+
+    private boolean isDisplayNameTaken(String displayName) {
+        return players.values().stream()
+            .anyMatch(p -> displayName.equals(p.getGameName()));
     }
 
     public List<Card> getCardHistory() {

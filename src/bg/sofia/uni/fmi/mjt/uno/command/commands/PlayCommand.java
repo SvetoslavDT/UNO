@@ -37,7 +37,7 @@ public final class PlayCommand implements Command {
             throw new ClientAlreadyLogged("Player is not in game");
         }
 
-        Game game = GameRepository.getGame(session.getPlayer().getInGame().orElseThrow());
+        Game game = GameRepository.getGame(session.getPlayer().getInGame().get());
         String username = session.getUsername();
         game.playCardAction(username, cardId, Optional.empty());
 
@@ -45,6 +45,8 @@ public final class PlayCommand implements Command {
             String summary = game.getGameSummary().toString();
             session.write("Congratulations, you played your cards" + System.lineSeparator() + summary +
                 System.lineSeparator());
+        } else {
+            session.write("Card played successfully" + System.lineSeparator());
         }
     }
 

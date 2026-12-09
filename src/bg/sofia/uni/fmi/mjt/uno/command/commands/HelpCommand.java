@@ -55,7 +55,7 @@ public class HelpCommand implements Command {
             leave
             summary --game-id=<game-id>
             help
-            """ + System.lineSeparator());
+            """);
     }
 
     @Override
