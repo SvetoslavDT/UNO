@@ -155,6 +155,11 @@ public class Deck {
         return cardToRemove;
     }
 
+    public void clear() {
+        cards.clear();
+        cardMap.clear();
+    }
+
     public short getSize() {
         return (short) cards.size();
     }

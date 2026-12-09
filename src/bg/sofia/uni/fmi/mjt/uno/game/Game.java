@@ -133,21 +133,25 @@ public class Game {
         putDeck.putCard(card);
         cardHistory.add(card);
 
-        checkIfPlayerWins(username);
+        boolean playerWon = checkIfPlayerWins(username);
 
-        if (playerTurns.size() < MINIMUM_PLAYERS) {
-            endGame();
+        if (status == GameStatus.ENDED || playerTurns.isEmpty()) {
+            return;
         }
 
-        movePlayerIndex();
+        if (!playerWon || !clockWiseRotation) {
+            movePlayerIndex();
+        }
     }
 
     private void endGame() throws PlayerNotInGame {
-        gameSummary.addLoser(playerTurns.getFirst());
-        spectatingPlayers.add(playerTurns.getFirst());
-        removePlayer(playerTurns.getFirst());
-
         status = GameStatus.ENDED;
+
+        if (!playerTurns.isEmpty()) {
+            String lastPlayer = playerTurns.getFirst();
+            gameSummary.addLoser(lastPlayer);
+            removePlayer(lastPlayer);
+        }
     }
 
     private void playCard(Card card, Optional<ColorType> chosenColor) {
@@ -284,10 +288,8 @@ public class Game {
     }
 
     private void shufflePlayerCardsInDrawDeck(Deck playerDeck) {
-        List<Card> cards = playerDeck.getCards();
-
-        for (Card card : cards) {
-            drawDeck.getCards().add(RANDOM.nextInt(drawDeck.getSize() + 1), card);
+        for ( Card card: playerDeck.getCards()) {
+            drawDeck.shuffleCardIn(card, RANDOM);
         }
     }
 
@@ -298,8 +300,11 @@ public class Game {
         throwExceptionIfPlayerNotInGame(username);
 
         int toRemovePlayerIndex = playerTurns.indexOf(username);
-        if (status == GameStatus.STARTED && players.get(username).getDeck().getSize() != 0) {
+
+        if (players.get(username).getDeck().getSize() != 0) {
             shufflePlayerCardsInDrawDeck(players.get(username).getDeck());
+        } else {
+            players.get(username).getDeck().clear();
         }
 
         players.get(username).setInGame(Optional.empty());
@@ -309,11 +314,18 @@ public class Game {
         playerTurns.remove(username);
         spectatingPlayers.remove(username);
 
-        if (toRemovePlayerIndex < currentPlayerIndex) {
-            currentPlayerIndex--;
+        if (!playerTurns.isEmpty()) {
+            if (toRemovePlayerIndex < currentPlayerIndex) {
+                currentPlayerIndex--;
+            } else if (toRemovePlayerIndex == currentPlayerIndex && !clockWiseRotation) {
+                currentPlayerIndex = currentPlayerIndex == 0 ? playerTurns.size() - 1 : currentPlayerIndex - 1;
+            }
+            currentPlayerIndex %= playerTurns.size();
+        } else {
+            currentPlayerIndex = 0;
         }
 
-        if (players.size() < MINIMUM_PLAYERS) {
+        if (status == GameStatus.STARTED && players.size() < MINIMUM_PLAYERS) {
             endGame();
         }
     }
@@ -384,12 +396,14 @@ public class Game {
         }
     }
 
-    private void checkIfPlayerWins(String username) throws PlayerNotInGame {
+    private boolean checkIfPlayerWins(String username) throws PlayerNotInGame {
         if (players.get(username).getDeck().getSize() == 0) {
             gameSummary.addWinner(username);
             removePlayer(username);
             spectatingPlayers.add(username);
+            return true;
         }
+        return false;
     }
 
     private void playCardActionChecks(String username, short cardId, Optional<ColorType> chosenColor)
