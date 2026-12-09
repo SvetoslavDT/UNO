@@ -74,9 +74,15 @@ public final class SessionRepository {
             return;
         }
 
-        List<String> gamePlayers = GameRepository.getGame(gameId).getPlayersNames();
+        var game = GameRepository.getGame(gameId);
+        if (game == null) {
+            return;
+        }
 
-        for (String player : gamePlayers) {
+        Set<String> recipients = new java.util.HashSet<>(game.getPlayersNames());
+        recipients.addAll(game.getSpectatingPlayers());
+
+        for (String player : recipients) {
             Session session = activeByUsername.get(player);
             if (session == null) {
                 continue;

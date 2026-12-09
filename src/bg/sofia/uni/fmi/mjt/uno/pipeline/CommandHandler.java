@@ -4,6 +4,8 @@ import bg.sofia.uni.fmi.mjt.uno.command.Command;
 import bg.sofia.uni.fmi.mjt.uno.command.CommandFactory;
 import bg.sofia.uni.fmi.mjt.uno.command.CommandType;
 import bg.sofia.uni.fmi.mjt.uno.command.commands.LoginCommand;
+import bg.sofia.uni.fmi.mjt.uno.command.commands.PlayCommand;
+import bg.sofia.uni.fmi.mjt.uno.command.commands.PlayJokerCommand;
 import bg.sofia.uni.fmi.mjt.uno.command.commands.StartCommand;
 import bg.sofia.uni.fmi.mjt.uno.repositories.SessionRepository;
 
@@ -66,6 +68,18 @@ public final class CommandHandler {
                     sessionRepository.broadcastToGame(
                         startCommand.getGameId(),
                         StartCommand.getStartMessage()
+                    );
+                } else if (command.commandType() == CommandType.PLAY) {
+                    PlayCommand playCommand = (PlayCommand) command;
+                    sessionRepository.broadcastToGame(
+                        playCommand.getGameId(),
+                        playCommand.getBroadcastMessage()
+                    );
+                } else if (command.commandType() == CommandType.PLAY_JOKER) {
+                    PlayJokerCommand playJokerCommand = (PlayJokerCommand) command;
+                    sessionRepository.broadcastToGame(
+                        playJokerCommand.getGameId(),
+                        playJokerCommand.getBroadcastMessage()
                     );
                 }
 

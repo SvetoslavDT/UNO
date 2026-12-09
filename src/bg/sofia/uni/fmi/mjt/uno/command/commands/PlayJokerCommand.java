@@ -1,6 +1,7 @@
 package bg.sofia.uni.fmi.mjt.uno.command.commands;
 
 import bg.sofia.uni.fmi.mjt.uno.cards.enums.ColorType;
+import bg.sofia.uni.fmi.mjt.uno.cards.types.Card;
 import bg.sofia.uni.fmi.mjt.uno.command.Command;
 import bg.sofia.uni.fmi.mjt.uno.command.CommandType;
 import bg.sofia.uni.fmi.mjt.uno.exception.CardIdException;
@@ -23,6 +24,8 @@ public final class PlayJokerCommand implements Command {
     private final Session session;
     private final short cardId;
     private final ColorType colorType;
+    private long gameId;
+    private String broadcastMessage;
 
     public PlayJokerCommand(Session session, short cardId, ColorType colorType) {
         this.session = session;
@@ -40,19 +43,28 @@ public final class PlayJokerCommand implements Command {
             throw new ClientAlreadyLogged("Player is not in game");
         }
 
-        Game game = GameRepository.getGame(session.getPlayer().getInGame().get());
+        gameId = session.getPlayer().getInGame().get();
+        Game game = GameRepository.getGame(gameId);
         String username = session.getUsername();
+        String displayName = session.getPlayer().getGameName();
 
-        game.playCardAction(username, cardId, Optional.of(colorType));
+        Card playedCard = game.playCardAction(username, cardId, Optional.of(colorType));
+        broadcastMessage = displayName + " played " + playedCard
+            + " and chose color " + colorType.toString().toLowerCase();
 
         if (game.isPlayerSpectating(username)) {
             String summary = game.getGameSummary().toString();
             session.write(
                 "Congratulations, you played your cards" + System.lineSeparator() + summary + System.lineSeparator());
-        } else {
-            session.write("Card played successfully. Chosen color: " + colorType.toString().toLowerCase()
-                + System.lineSeparator());
         }
+    }
+
+    public long getGameId() {
+        return gameId;
+    }
+
+    public String getBroadcastMessage() {
+        return broadcastMessage;
     }
 
     @Override

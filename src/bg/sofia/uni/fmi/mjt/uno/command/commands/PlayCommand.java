@@ -1,5 +1,6 @@
 package bg.sofia.uni.fmi.mjt.uno.command.commands;
 
+import bg.sofia.uni.fmi.mjt.uno.cards.types.Card;
 import bg.sofia.uni.fmi.mjt.uno.command.Command;
 import bg.sofia.uni.fmi.mjt.uno.command.CommandType;
 import bg.sofia.uni.fmi.mjt.uno.exception.CardIdException;
@@ -21,6 +22,8 @@ public final class PlayCommand implements Command {
 
     private final Session session;
     private final short cardId;
+    private long gameId;
+    private String broadcastMessage;
 
     public PlayCommand(Session session, short cardId) {
         this.session = session;
@@ -37,17 +40,27 @@ public final class PlayCommand implements Command {
             throw new ClientAlreadyLogged("Player is not in game");
         }
 
-        Game game = GameRepository.getGame(session.getPlayer().getInGame().get());
+        gameId = session.getPlayer().getInGame().get();
+        Game game = GameRepository.getGame(gameId);
         String username = session.getUsername();
-        game.playCardAction(username, cardId, Optional.empty());
+        String displayName = session.getPlayer().getGameName();
+
+        Card playedCard = game.playCardAction(username, cardId, Optional.empty());
+        broadcastMessage = displayName + " played " + playedCard;
 
         if (game.isPlayerSpectating(username)) {
             String summary = game.getGameSummary().toString();
-            session.write("Congratulations, you played your cards" + System.lineSeparator() + summary +
-                System.lineSeparator());
-        } else {
-            session.write("Card played successfully" + System.lineSeparator());
+            session.write(
+                "Congratulations, you played your cards" + System.lineSeparator() + summary + System.lineSeparator());
         }
+    }
+
+    public long getGameId() {
+        return gameId;
+    }
+
+    public String getBroadcastMessage() {
+        return broadcastMessage;
     }
 
     @Override

@@ -119,7 +119,7 @@ public class Game {
         cardHistory.add(firstCard);
     }
 
-    public void playCardAction(String username, short cardId, Optional<ColorType> chosenColor)
+    public Card playCardAction(String username, short cardId, Optional<ColorType> chosenColor)
         throws InvalidGameStatusForAction, PlayerNotInGame, PlayerNotInTurn, WrongInGameAction, CardIdException,
         PendingEffectNotAccepted {
 
@@ -136,12 +136,14 @@ public class Game {
         boolean playerWon = checkIfPlayerWins(username);
 
         if (status == GameStatus.ENDED || playerTurns.isEmpty()) {
-            return;
+            return card;
         }
 
         if (!playerWon || !clockWiseRotation) {
             movePlayerIndex();
         }
+
+        return card;
     }
 
     private void endGame() throws PlayerNotInGame {
@@ -477,6 +479,10 @@ public class Game {
 
     public boolean isPlayerSpectating(String username) {
         return spectatingPlayers.contains(username);
+    }
+
+    public Set<String> getSpectatingPlayers() {
+        return spectatingPlayers;
     }
 
     public GameSummary getGameSummary() {
