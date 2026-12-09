@@ -101,7 +101,7 @@ public class Deck {
         cardMap.put(card.getId(), card);
     }
 
-    private void shuffleDeck() {
+    public void shuffleDeck() {
         Collections.shuffle(cards);
     }
 
@@ -153,6 +153,11 @@ public class Deck {
         cardMap.remove(cardId);
 
         return cardToRemove;
+    }
+
+    public void clear() {
+        cards.clear();
+        cardMap.clear();
     }
 
     public short getSize() {

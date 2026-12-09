@@ -6,5 +6,6 @@ public class NotEnoughPlayersInGame extends Exception {
     }
 
     public NotEnoughPlayersInGame(String message, Throwable cause) {
+        super(message, cause);
     }
 }

@@ -1,5 +1,7 @@
 package bg.sofia.uni.fmi.mjt.uno.repositories;
 
+import bg.sofia.uni.fmi.mjt.uno.exception.PlayerNotInGame;
+import bg.sofia.uni.fmi.mjt.uno.game.Game;
 import bg.sofia.uni.fmi.mjt.uno.pipeline.Session;
 import bg.sofia.uni.fmi.mjt.uno.players.Player;
 
@@ -37,9 +39,23 @@ public final class SessionRepository {
 
         sessions.remove(session);
 
-        String username = session.getUsername();
-        if (username != null) {
+        Player player = session.getPlayer();
+        if (player != null) {
+            String username = player.getUsername();
             activeByUsername.remove(username, session);
+            player.setActive(false);
+
+            if (player.inGame() && player.getInGame().isPresent()) {
+                long gameId = player.getInGame().get();
+                Game game = GameRepository.getGame(gameId);
+                if (game != null && game.hasPlayer(username)) {
+                    try{
+                        game.removePlayer(username);
+                    } catch(PlayerNotInGame ignored){
+                        // Already removed
+                    }
+                }
+            }
         }
 
         session.setPlayer(null);
@@ -58,9 +74,15 @@ public final class SessionRepository {
             return;
         }
 
-        List<String> gamePlayers = GameRepository.getGame(gameId).getPlayersNames();
+        var game = GameRepository.getGame(gameId);
+        if (game == null) {
+            return;
+        }
 
-        for (String player : gamePlayers) {
+        Set<String> recipients = new java.util.HashSet<>(game.getPlayersNames());
+        recipients.addAll(game.getSpectatingPlayers());
+
+        for (String player : recipients) {
             Session session = activeByUsername.get(player);
             if (session == null) {
                 continue;

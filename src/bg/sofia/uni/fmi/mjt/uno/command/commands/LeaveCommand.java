@@ -28,7 +28,11 @@ public final class LeaveCommand implements Command {
         }
 
         Game game = GameRepository.getGame(session.getPlayer().getInGame().get());
-        game.removePlayer(session.getUsername());
+        if (game.isPlayerSpectating(session.getUsername())) {
+            game.removeSpectator(session.getPlayer());
+        } else {
+            game.removePlayer(session.getUsername());
+        }
 
         session.write("You left the game" + System.lineSeparator());
     }

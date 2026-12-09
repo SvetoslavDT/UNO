@@ -56,8 +56,14 @@ public final class Server {
                     try {
                         if (key.isAcceptable()) {
                             accept(key, selector);
-                        } else if (key.isReadable()) {
-                            read(key);
+                        } else {
+                            if (key.isReadable()) {
+                                read(key);
+                            }
+
+                            if (key.isValid() && key.isWritable()) {
+                                write(key);
+                            }
                         }
                     } catch (IOException e) {
                         Object attachment = key.attachment();
@@ -139,5 +145,10 @@ public final class Server {
 
             handleCommand(session, line, sessionRepo);
         }
+    }
+
+    private void write(SelectionKey key) throws IOException {
+        Session session = (Session) key.attachment();
+        session.writePending();
     }
 }

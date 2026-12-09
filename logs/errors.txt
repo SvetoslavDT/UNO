@@ -1060,3 +1060,75 @@ bg.sofia.uni.fmi.mjt.uno.command.exceptions.IncorrectCommand: Unknown command
 	at bg.sofia.uni.fmi.mjt.uno.nio.Server.read(Server.java:140)
 	at bg.sofia.uni.fmi.mjt.uno.nio.Server.main(Server.java:60)
 ----------------------------------------
+MESSAGE: Unknown command
+STACKTRACE:
+bg.sofia.uni.fmi.mjt.uno.command.exceptions.IncorrectCommand: Unknown command
+	at bg.sofia.uni.fmi.mjt.uno.command.CommandFactory.create(CommandFactory.java:66)
+	at bg.sofia.uni.fmi.mjt.uno.pipeline.CommandHandler.handleCommand(CommandHandler.java:32)
+	at bg.sofia.uni.fmi.mjt.uno.nio.Server.read(Server.java:146)
+	at bg.sofia.uni.fmi.mjt.uno.nio.Server.main(Server.java:61)
+----------------------------------------
+MESSAGE: Unknown command
+STACKTRACE:
+bg.sofia.uni.fmi.mjt.uno.command.exceptions.IncorrectCommand: Unknown command
+	at bg.sofia.uni.fmi.mjt.uno.command.CommandFactory.create(CommandFactory.java:66)
+	at bg.sofia.uni.fmi.mjt.uno.pipeline.CommandHandler.handleCommand(CommandHandler.java:32)
+	at bg.sofia.uni.fmi.mjt.uno.nio.Server.read(Server.java:146)
+	at bg.sofia.uni.fmi.mjt.uno.nio.Server.main(Server.java:61)
+----------------------------------------
+MESSAGE: Client needs to be logged to use this command
+STACKTRACE:
+bg.sofia.uni.fmi.mjt.uno.nio.exceptions.ClientNotLogged: Client needs to be logged to use this command
+	at bg.sofia.uni.fmi.mjt.uno.command.commands.CreateGameCommand.execute(CreateGameCommand.java:30)
+	at bg.sofia.uni.fmi.mjt.uno.pipeline.CommandHandler.handleCommand(CommandHandler.java:56)
+	at bg.sofia.uni.fmi.mjt.uno.nio.Server.read(Server.java:146)
+	at bg.sofia.uni.fmi.mjt.uno.nio.Server.main(Server.java:61)
+----------------------------------------
+MESSAGE: Client already logged in game
+STACKTRACE:
+bg.sofia.uni.fmi.mjt.uno.command.exceptions.PlayerAlreadyLogged: Client already logged in game
+	at bg.sofia.uni.fmi.mjt.uno.command.commands.JoinCommand.execute(JoinCommand.java:40)
+	at bg.sofia.uni.fmi.mjt.uno.pipeline.CommandHandler.handleCommand(CommandHandler.java:56)
+	at bg.sofia.uni.fmi.mjt.uno.nio.Server.read(Server.java:146)
+	at bg.sofia.uni.fmi.mjt.uno.nio.Server.main(Server.java:61)
+----------------------------------------
+MESSAGE: Unknown command
+STACKTRACE:
+bg.sofia.uni.fmi.mjt.uno.command.exceptions.IncorrectCommand: Unknown command
+	at bg.sofia.uni.fmi.mjt.uno.command.CommandFactory.create(CommandFactory.java:66)
+	at bg.sofia.uni.fmi.mjt.uno.pipeline.CommandHandler.handleCommand(CommandHandler.java:32)
+	at bg.sofia.uni.fmi.mjt.uno.nio.Server.read(Server.java:146)
+	at bg.sofia.uni.fmi.mjt.uno.nio.Server.main(Server.java:61)
+----------------------------------------
+MESSAGE: Player has to wait for his turn to play
+STACKTRACE:
+bg.sofia.uni.fmi.mjt.uno.exception.PlayerNotInTurn: Player has to wait for his turn to play
+	at bg.sofia.uni.fmi.mjt.uno.game.Game.throwExceptionIfNotPlayersTurn(Game.java:350)
+	at bg.sofia.uni.fmi.mjt.uno.game.Game.playCardActionChecks(Game.java:426)
+	at bg.sofia.uni.fmi.mjt.uno.game.Game.playCardAction(Game.java:126)
+	at bg.sofia.uni.fmi.mjt.uno.command.commands.PlayCommand.execute(PlayCommand.java:42)
+	at bg.sofia.uni.fmi.mjt.uno.pipeline.CommandHandler.handleCommand(CommandHandler.java:56)
+	at bg.sofia.uni.fmi.mjt.uno.nio.Server.read(Server.java:146)
+	at bg.sofia.uni.fmi.mjt.uno.nio.Server.main(Server.java:61)
+----------------------------------------
+MESSAGE: Can not play this specific card
+STACKTRACE:
+bg.sofia.uni.fmi.mjt.uno.exception.WrongInGameAction: Can not play this specific card
+	at bg.sofia.uni.fmi.mjt.uno.game.Game.playCardActionChecks(Game.java:438)
+	at bg.sofia.uni.fmi.mjt.uno.game.Game.playCardAction(Game.java:126)
+	at bg.sofia.uni.fmi.mjt.uno.command.commands.PlayCommand.execute(PlayCommand.java:42)
+	at bg.sofia.uni.fmi.mjt.uno.pipeline.CommandHandler.handleCommand(CommandHandler.java:56)
+	at bg.sofia.uni.fmi.mjt.uno.nio.Server.read(Server.java:146)
+	at bg.sofia.uni.fmi.mjt.uno.nio.Server.main(Server.java:61)
+----------------------------------------
+MESSAGE: Player has to wait for his turn to play
+STACKTRACE:
+bg.sofia.uni.fmi.mjt.uno.exception.PlayerNotInTurn: Player has to wait for his turn to play
+	at bg.sofia.uni.fmi.mjt.uno.game.Game.throwExceptionIfNotPlayersTurn(Game.java:350)
+	at bg.sofia.uni.fmi.mjt.uno.game.Game.playCardActionChecks(Game.java:426)
+	at bg.sofia.uni.fmi.mjt.uno.game.Game.playCardAction(Game.java:126)
+	at bg.sofia.uni.fmi.mjt.uno.command.commands.PlayCommand.execute(PlayCommand.java:42)
+	at bg.sofia.uni.fmi.mjt.uno.pipeline.CommandHandler.handleCommand(CommandHandler.java:56)
+	at bg.sofia.uni.fmi.mjt.uno.nio.Server.read(Server.java:146)
+	at bg.sofia.uni.fmi.mjt.uno.nio.Server.main(Server.java:61)
+----------------------------------------

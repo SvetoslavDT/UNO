@@ -11,6 +11,8 @@ import bg.sofia.uni.fmi.mjt.uno.nio.exceptions.ClientNotLogged;
 import bg.sofia.uni.fmi.mjt.uno.pipeline.Session;
 import bg.sofia.uni.fmi.mjt.uno.repositories.GameRepository;
 
+import java.io.IOException;
+
 public final class AcceptEffectCommand implements Command {
 
     private final Session session;
@@ -22,7 +24,7 @@ public final class AcceptEffectCommand implements Command {
     @Override
     public void execute()
         throws ClientNotLogged, ClientAlreadyLogged, PlayerNotInTurn, WrongInGameAction, InvalidGameStatusForAction,
-        PlayerNotInGame {
+        PlayerNotInGame, IOException {
         if (session.getPlayer() == null) {
             throw new ClientNotLogged("Client needs to be logged to use this command");
         } else if (!session.getPlayer().inGame()) {
@@ -30,6 +32,7 @@ public final class AcceptEffectCommand implements Command {
         }
 
         GameRepository.getGame(session.getPlayer().getInGame().get()).acceptEffect(session.getUsername());
+        session.write("Pending effect accepted" + System.lineSeparator());
     }
 
     @Override

@@ -119,7 +119,7 @@ public class Game {
         cardHistory.add(firstCard);
     }
 
-    public void playCardAction(String username, short cardId, Optional<ColorType> chosenColor)
+    public Card playCardAction(String username, short cardId, Optional<ColorType> chosenColor)
         throws InvalidGameStatusForAction, PlayerNotInGame, PlayerNotInTurn, WrongInGameAction, CardIdException,
         PendingEffectNotAccepted {
 
@@ -133,21 +133,27 @@ public class Game {
         putDeck.putCard(card);
         cardHistory.add(card);
 
-        checkIfPlayerWins(username);
+        boolean playerWon = checkIfPlayerWins(username);
 
-        if (playerTurns.size() < MINIMUM_PLAYERS) {
-            endGame();
+        if (status == GameStatus.ENDED || playerTurns.isEmpty()) {
+            return card;
         }
 
-        movePlayerIndex();
+        if (!playerWon || !clockWiseRotation) {
+            movePlayerIndex();
+        }
+
+        return card;
     }
 
     private void endGame() throws PlayerNotInGame {
-        gameSummary.addLoser(playerTurns.getFirst());
-        spectatingPlayers.add(playerTurns.getFirst());
-        removePlayer(playerTurns.getFirst());
-
         status = GameStatus.ENDED;
+
+        if (!playerTurns.isEmpty()) {
+            String lastPlayer = playerTurns.getFirst();
+            gameSummary.addLoser(lastPlayer);
+            removePlayer(lastPlayer);
+        }
     }
 
     private void playCard(Card card, Optional<ColorType> chosenColor) {
@@ -200,13 +206,13 @@ public class Game {
     }
 
     public boolean canPlayerDraw(String username) {
-        if (spectatingPlayers.contains(username)) {
+        if (spectatingPlayers.contains(username) || awaitingInitialColor) {
             return false;
         }
 
         Card topCard = putDeck.peekTopCard();
 
-        for (var card : players.get(username).getDeck().getCards()) {
+        for (Card card : players.get(username).getDeck().getCards()) {
             if (card.canBePlayed(topCard, currentColorType)) {
                 return false;
             }
@@ -216,31 +222,39 @@ public class Game {
     }
 
     private void drawCard(String username) {
-        Card drawnCard = drawDeck.getTopCard();
-        players.get(username).drawCard(drawnCard);
-
-        if (drawDeck.getSize() == 0) {
+        if (drawDeck.getSize() == 0 && putDeck.getSize() > 1) {
             Card topCard = putDeck.getTopCard();
-            for (int i = 0; i < putDeck.getSize(); ++i) {
+            while(putDeck.getSize() > 0) {
                 drawDeck.putCard(putDeck.getTopCard());
             }
+            drawDeck.shuffleDeck();
             putDeck.putCard(topCard);
+        }
+
+        Card drawnCard = drawDeck.getTopCard();
+        if (drawnCard != null) {
+            players.get(username).drawCard(drawnCard);
         }
     }
 
     public void playerDrawCard(String username)
-        throws WrongInGameAction, InvalidGameStatusForAction, PlayerNotInGame, PlayerNotInTurn {
+        throws WrongInGameAction, InvalidGameStatusForAction, PlayerNotInGame, PlayerNotInTurn,
+        PendingEffectNotAccepted {
         throwExceptionIfGameHasNotStarted();
         throwExceptionIfPlayerIsSpectating(username);
         throwExceptionIfPlayerNotInGame(username);
         throwExceptionIfNotPlayersTurn(username);
+
+        if (pendingEffect != null) {
+            throw new PendingEffectNotAccepted("Pending effect must be accepted first");
+        }
         if (!canPlayerDraw(username)) {
             throw new WrongInGameAction("Cannot draw");
         }
 
         drawCard(username);
         Card drawnCard = players.get(username).getDeck().peekTopCard();
-        if (!drawnCard.canBePlayed(putDeck.peekTopCard(), currentColorType)) {
+        if (drawnCard != null && !drawnCard.canBePlayed(putDeck.peekTopCard(), currentColorType)) {
             movePlayerIndex();
         }
     }
@@ -260,19 +274,13 @@ public class Game {
             throw new MaximumNumberOfPlayersReached("Maximum number of " + maxNumberOfPlayers + " players reached");
         }
 
-        if (username != null) {
-            if (hasPlayer(username)) {
-                throw new PlayerWithThatUsernameAlreadyLogged("User \"" + username + "\" already is logged");
-            }
-            player.setGameName(username);
-        } else {
-            if (hasPlayer(player.getUsername())) {
-                throw new PlayerWithThatUsernameAlreadyLogged("User \"" + player.getUsername()
-                    + "\" already is logged");
-            }
-            player.setGameName(player.getUsername());
+        String chosenName = (username != null) ? username : player.getUsername();
+        if (isDisplayNameTaken(chosenName)) {
+            throw new PlayerWithThatUsernameAlreadyLogged(
+                "Display name \"" + chosenName + "\" is already taken in this game");
         }
 
+        player.setGameName(chosenName);
         players.put(player.getUsername(), player);
         playerTurns.add(player.getUsername());
 
@@ -284,10 +292,8 @@ public class Game {
     }
 
     private void shufflePlayerCardsInDrawDeck(Deck playerDeck) {
-        List<Card> cards = playerDeck.getCards();
-
-        for (Card card : cards) {
-            drawDeck.getCards().add(RANDOM.nextInt(drawDeck.getSize() + 1), card);
+        for ( Card card: playerDeck.getCards()) {
+            drawDeck.shuffleCardIn(card, RANDOM);
         }
     }
 
@@ -298,8 +304,11 @@ public class Game {
         throwExceptionIfPlayerNotInGame(username);
 
         int toRemovePlayerIndex = playerTurns.indexOf(username);
-        if (status == GameStatus.STARTED && players.get(username).getDeck().getSize() != 0) {
+
+        if (players.get(username).getDeck().getSize() != 0) {
             shufflePlayerCardsInDrawDeck(players.get(username).getDeck());
+        } else {
+            players.get(username).getDeck().clear();
         }
 
         players.get(username).setInGame(Optional.empty());
@@ -309,11 +318,18 @@ public class Game {
         playerTurns.remove(username);
         spectatingPlayers.remove(username);
 
-        if (toRemovePlayerIndex < currentPlayerIndex) {
-            currentPlayerIndex--;
+        if (!playerTurns.isEmpty()) {
+            if (toRemovePlayerIndex < currentPlayerIndex) {
+                currentPlayerIndex--;
+            } else if (toRemovePlayerIndex == currentPlayerIndex && !clockWiseRotation) {
+                currentPlayerIndex = currentPlayerIndex == 0 ? playerTurns.size() - 1 : currentPlayerIndex - 1;
+            }
+            currentPlayerIndex %= playerTurns.size();
+        } else {
+            currentPlayerIndex = 0;
         }
 
-        if (players.size() < MINIMUM_PLAYERS) {
+        if (status == GameStatus.STARTED && players.size() < MINIMUM_PLAYERS) {
             endGame();
         }
     }
@@ -384,12 +400,23 @@ public class Game {
         }
     }
 
-    private void checkIfPlayerWins(String username) throws PlayerNotInGame {
-        if (players.get(username).getDeck().getSize() == 0) {
+    private boolean checkIfPlayerWins(String username) throws PlayerNotInGame {
+        Player winner = players.get(username);
+
+        if (winner.getDeck().getSize() == 0) {
             gameSummary.addWinner(username);
             removePlayer(username);
+            winner.setInGame(Optional.of(gameID));
             spectatingPlayers.add(username);
+            return true;
         }
+        return false;
+    }
+
+    public void removeSpectator(Player player) {
+        spectatingPlayers.remove(player.getUsername());
+        player.setInGame(Optional.empty());
+        player.setGameName(null);
     }
 
     private void playCardActionChecks(String username, short cardId, Optional<ColorType> chosenColor)
@@ -399,7 +426,6 @@ public class Game {
         throwExceptionIfPlayerIsSpectating(username);
         throwExceptionIfPlayerNotInGame(username);
         throwExceptionIfNotPlayersTurn(username);
-        firstCardChangeColor(chosenColor);
 
         if (pendingEffect != null) {
             throw new PendingEffectNotAccepted("Pending effect must be accepted first");
@@ -410,9 +436,11 @@ public class Game {
         }
 
         Card handCard = players.get(username).getDeck().getSpecificCard(cardId);
-        if (!handCard.canBePlayed(putDeck.peekTopCard(), currentColorType)) {
+        if (!awaitingInitialColor && !handCard.canBePlayed(putDeck.peekTopCard(), currentColorType)) {
             throw new WrongInGameAction("Can not play this specific card");
         }
+
+        firstCardChangeColor(chosenColor);
     }
 
     public GameStatus getStatus() {
@@ -440,12 +468,21 @@ public class Game {
         return players.get(username);
     }
 
+    private boolean isDisplayNameTaken(String displayName) {
+        return players.values().stream()
+            .anyMatch(p -> displayName.equals(p.getGameName()));
+    }
+
     public List<Card> getCardHistory() {
         return cardHistory;
     }
 
     public boolean isPlayerSpectating(String username) {
         return spectatingPlayers.contains(username);
+    }
+
+    public Set<String> getSpectatingPlayers() {
+        return spectatingPlayers;
     }
 
     public GameSummary getGameSummary() {
