@@ -46,7 +46,10 @@ public final class PlayCommand implements Command {
         String displayName = session.getPlayer().getGameName();
 
         Card playedCard = game.playCardAction(username, cardId, Optional.empty());
-        broadcastMessage = displayName + " played " + playedCard;
+        int cardsLeft = session.getPlayer().getDeck().getSize();
+        String suffix = game.isPlayerSpectating(username) ? " (finished!)"
+            : " (" + cardsLeft + (cardsLeft == 1 ? " card left)" : " cards left)");
+        broadcastMessage = displayName + " played " + playedCard + suffix;
 
         if (game.isPlayerSpectating(username)) {
             String summary = game.getGameSummary().toString();

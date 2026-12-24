@@ -17,6 +17,8 @@ import java.io.IOException;
 public final class DrawCommand implements Command {
 
     private final Session session;
+    private long gameId;
+    private String broadcastMessage;
 
     public DrawCommand(Session session) {
         this.session = session;
@@ -32,9 +34,26 @@ public final class DrawCommand implements Command {
             throw new ClientAlreadyLogged("Player is not in game");
         }
 
-        GameRepository.getGame(session.getPlayer().getInGame().get()).playerDrawCard(session.getUsername());
-        var drawnCard = session.getPlayer().getDeck().peekTopCard();
-        session.write("You drew: " + drawnCard + System.lineSeparator());
+        gameId = session.getPlayer().getInGame().get();
+        int before = session.getPlayer().getDeck().getSize();
+        GameRepository.getGame(gameId).playerDrawCard(session.getUsername());
+        int after = session.getPlayer().getDeck().getSize();
+
+        if (after > before) {
+            var drawnCard = session.getPlayer().getDeck().peekTopCard();
+            session.write("You drew: " + drawnCard + System.lineSeparator());
+        }
+
+        broadcastMessage = session.getPlayer().getGameName() + " drew a card (" + after +
+            (after == 1 ? " card left)" : " cards left)");
+    }
+
+    public long getGameId() {
+        return gameId;
+    }
+
+    public String getBroadcastMessage() {
+        return broadcastMessage;
     }
 
     @Override

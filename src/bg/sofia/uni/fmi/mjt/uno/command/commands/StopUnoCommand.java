@@ -12,7 +12,7 @@ import bg.sofia.uni.fmi.mjt.uno.pipeline.Session;
 import bg.sofia.uni.fmi.mjt.uno.players.Player;
 import bg.sofia.uni.fmi.mjt.uno.repositories.GameRepository;
 
-public class StopUnoCommand implements Command {
+public final class StopUnoCommand implements Command {
 
     private final Session session;
     private final String targetDisplayName;

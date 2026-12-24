@@ -3,10 +3,14 @@ package bg.sofia.uni.fmi.mjt.uno.pipeline;
 import bg.sofia.uni.fmi.mjt.uno.command.Command;
 import bg.sofia.uni.fmi.mjt.uno.command.CommandFactory;
 import bg.sofia.uni.fmi.mjt.uno.command.CommandType;
+import bg.sofia.uni.fmi.mjt.uno.command.commands.AcceptEffectCommand;
+import bg.sofia.uni.fmi.mjt.uno.command.commands.DrawCommand;
 import bg.sofia.uni.fmi.mjt.uno.command.commands.LoginCommand;
 import bg.sofia.uni.fmi.mjt.uno.command.commands.PlayCommand;
 import bg.sofia.uni.fmi.mjt.uno.command.commands.PlayJokerCommand;
 import bg.sofia.uni.fmi.mjt.uno.command.commands.StartCommand;
+import bg.sofia.uni.fmi.mjt.uno.command.commands.StopUnoCommand;
+import bg.sofia.uni.fmi.mjt.uno.command.commands.UnoCommand;
 import bg.sofia.uni.fmi.mjt.uno.repositories.SessionRepository;
 
 import java.io.BufferedWriter;
@@ -63,24 +67,40 @@ public final class CommandHandler {
                     sessionRepository.unregisterUsername(session);
                 }
 
-                if (command.commandType() == CommandType.START) {
-                    StartCommand startCommand = (StartCommand) command;
-                    sessionRepository.broadcastToGame(
-                        startCommand.getGameId(),
-                        StartCommand.getStartMessage()
-                    );
-                } else if (command.commandType() == CommandType.PLAY) {
-                    PlayCommand playCommand = (PlayCommand) command;
-                    sessionRepository.broadcastToGame(
-                        playCommand.getGameId(),
-                        playCommand.getBroadcastMessage()
-                    );
-                } else if (command.commandType() == CommandType.PLAY_JOKER) {
-                    PlayJokerCommand playJokerCommand = (PlayJokerCommand) command;
-                    sessionRepository.broadcastToGame(
-                        playJokerCommand.getGameId(),
-                        playJokerCommand.getBroadcastMessage()
-                    );
+                switch (command.commandType()) {
+                    case START -> {
+                        StartCommand startCommand = (StartCommand) command;
+                        sessionRepository.broadcastToGame(startCommand.getGameId(), StartCommand.getStartMessage());
+                    }
+                    case PLAY -> {
+                        PlayCommand playCommand = (PlayCommand) command;
+                        sessionRepository.broadcastToGame(playCommand.getGameId(), playCommand.getBroadcastMessage());
+                    }
+                    case PLAY_JOKER -> {
+                        PlayJokerCommand playJokerCommand = (PlayJokerCommand) command;
+                        sessionRepository.broadcastToGame(playJokerCommand.getGameId(),
+                            playJokerCommand.getBroadcastMessage());
+                    }
+                    case DRAW -> {
+                        DrawCommand drawCommand = (DrawCommand) command;
+                        sessionRepository.broadcastToGame(drawCommand.getGameId(), drawCommand.getBroadcastMessage());
+                    }
+                    case ACCEPT_EFFECT -> {
+                        AcceptEffectCommand acceptCommand = (AcceptEffectCommand) command;
+                        sessionRepository.broadcastToGame(acceptCommand.getGameId(),
+                            acceptCommand.getBroadcastMessage());
+                    }
+                    case UNO -> {
+                        UnoCommand unoCommand = (UnoCommand) command;
+                        sessionRepository.broadcastToGame(unoCommand.getGameId(), unoCommand.getBroadcastMessage());
+                    }
+                    case STOP_UNO -> {
+                        StopUnoCommand stopUnoCommand = (StopUnoCommand) command;
+                        sessionRepository.broadcastToGame(stopUnoCommand.getGameId(),
+                            stopUnoCommand.getBroadcastMessage());
+                    }
+                    default -> {
+                    }
                 }
 
             } catch (IOException e) {

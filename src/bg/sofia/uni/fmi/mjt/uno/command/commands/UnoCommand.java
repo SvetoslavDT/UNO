@@ -9,7 +9,7 @@ import bg.sofia.uni.fmi.mjt.uno.nio.exceptions.ClientNotLogged;
 import bg.sofia.uni.fmi.mjt.uno.pipeline.Session;
 import bg.sofia.uni.fmi.mjt.uno.repositories.GameRepository;
 
-public class UnoCommand implements Command {
+public final class UnoCommand implements Command {
 
     private final Session session;
     private long gameId;
