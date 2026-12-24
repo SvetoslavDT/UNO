@@ -82,6 +82,10 @@ public final class SessionRepository {
         Set<String> recipients = new java.util.HashSet<>(game.getPlayersNames());
         recipients.addAll(game.getSpectatingPlayers());
 
+        if (game.getLastLoser() != null) {
+            recipients.add(game.getLastLoser());
+        }
+
         for (String player : recipients) {
             Session session = activeByUsername.get(player);
             if (session == null) {

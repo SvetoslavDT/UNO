@@ -57,6 +57,7 @@ public class Game {
     private boolean clockWiseRotation;
     private int currentPlayerIndex;
     private ColorType currentColorType;
+    private String lastLoser;
 
     private boolean awaitingInitialColor;
 
@@ -154,9 +155,9 @@ public class Game {
         status = GameStatus.ENDED;
 
         if (!playerTurns.isEmpty()) {
-            String lastPlayer = playerTurns.getFirst();
-            gameSummary.addLoser(lastPlayer);
-            removePlayer(lastPlayer);
+            lastLoser = playerTurns.getFirst();
+            gameSummary.addLoser(lastLoser);
+            removePlayer(lastLoser);
         }
     }
 
@@ -555,6 +556,10 @@ public class Game {
         }
 
         return result.toString();
+    }
+
+    public String getLastLoser() {
+        return lastLoser;
     }
 
     private String findUsernameByDisplayName(String displayName) {
