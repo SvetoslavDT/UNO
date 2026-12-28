@@ -10,6 +10,7 @@ import bg.sofia.uni.fmi.mjt.uno.exception.PlayerNotInGame;
 import bg.sofia.uni.fmi.mjt.uno.exception.PlayerNotInTurn;
 import bg.sofia.uni.fmi.mjt.uno.exception.WrongInGameAction;
 import bg.sofia.uni.fmi.mjt.uno.game.Game;
+import bg.sofia.uni.fmi.mjt.uno.game.GameStatus;
 import bg.sofia.uni.fmi.mjt.uno.nio.exceptions.ClientAlreadyLogged;
 import bg.sofia.uni.fmi.mjt.uno.nio.exceptions.ClientNotLogged;
 import bg.sofia.uni.fmi.mjt.uno.pipeline.Session;
@@ -46,7 +47,18 @@ public final class PlayCommand implements Command {
         String displayName = session.getPlayer().getGameName();
 
         Card playedCard = game.playCardAction(username, cardId, Optional.empty());
-        broadcastMessage = displayName + " played " + playedCard;
+        boolean gameEnded = game.getStatus() == GameStatus.ENDED;
+        int cardsLeft = session.getPlayer().getDeck().getSize();
+        String suffix = game.isPlayerSpectating(username) ? " (finished!)"
+            : " (" + cardsLeft + (cardsLeft == 1 ? " card left)" : " cards left)");
+
+        broadcastMessage = displayName + " played " + playedCard + suffix;
+        if (gameEnded) {
+            broadcastMessage += System.lineSeparator() + "Game over!" + System.lineSeparator() + game.getGameSummary();
+        } else if (game.isPlayerSpectating(username)) {
+            session.write("Congratulations, you played your cards" + System.lineSeparator() + game.getGameSummary() +
+                System.lineSeparator());
+        }
 
         if (game.isPlayerSpectating(username)) {
             String summary = game.getGameSummary().toString();

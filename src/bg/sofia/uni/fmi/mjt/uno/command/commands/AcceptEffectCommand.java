@@ -16,6 +16,8 @@ import java.io.IOException;
 public final class AcceptEffectCommand implements Command {
 
     private final Session session;
+    private long gameId;
+    private String broadcastMessage;
 
     public AcceptEffectCommand(Session session) {
         this.session = session;
@@ -24,15 +26,30 @@ public final class AcceptEffectCommand implements Command {
     @Override
     public void execute()
         throws ClientNotLogged, ClientAlreadyLogged, PlayerNotInTurn, WrongInGameAction, InvalidGameStatusForAction,
-        PlayerNotInGame, IOException {
+        PlayerNotInGame {
         if (session.getPlayer() == null) {
             throw new ClientNotLogged("Client needs to be logged to use this command");
         } else if (!session.getPlayer().inGame()) {
             throw new ClientAlreadyLogged("Player is not in game");
         }
 
-        GameRepository.getGame(session.getPlayer().getInGame().get()).acceptEffect(session.getUsername());
-        session.write("Pending effect accepted" + System.lineSeparator());
+        gameId = session.getPlayer().getInGame().get();
+        int before = session.getPlayer().getDeck().getSize();
+        GameRepository.getGame(gameId).acceptEffect(session.getUsername());
+        int after = session.getPlayer().getDeck().getSize();
+        int drawn = after - before;
+
+        broadcastMessage = session.getPlayer().getGameName()
+            + " accepted penalty and drew " + drawn + (drawn == 1 ? " card" : " cards")
+            + " (" + after + (after == 1 ? " card left)" : " cards left)");
+    }
+
+    public long getGameId() {
+        return gameId;
+    }
+
+    public String getBroadcastMessage() {
+        return broadcastMessage;
     }
 
     @Override

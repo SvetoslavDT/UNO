@@ -16,9 +16,12 @@ import bg.sofia.uni.fmi.mjt.uno.command.commands.RegisterCommand;
 import bg.sofia.uni.fmi.mjt.uno.command.commands.ShowHandCommand;
 import bg.sofia.uni.fmi.mjt.uno.command.commands.ShowLastCardCommand;
 import bg.sofia.uni.fmi.mjt.uno.command.commands.ShowPlayedCardsCommand;
+import bg.sofia.uni.fmi.mjt.uno.command.commands.ShowPlayersCommand;
 import bg.sofia.uni.fmi.mjt.uno.command.commands.SpectateCommand;
 import bg.sofia.uni.fmi.mjt.uno.command.commands.StartCommand;
+import bg.sofia.uni.fmi.mjt.uno.command.commands.StopUnoCommand;
 import bg.sofia.uni.fmi.mjt.uno.command.commands.SummaryCommand;
+import bg.sofia.uni.fmi.mjt.uno.command.commands.UnoCommand;
 import bg.sofia.uni.fmi.mjt.uno.command.exceptions.IncorrectCommand;
 import bg.sofia.uni.fmi.mjt.uno.pipeline.Session;
 
@@ -63,6 +66,9 @@ public final class CommandFactory {
             case "spectate" -> spectateCorrectness(words, session);
             case "draw" -> drawCorrectness(words, session);
             case "summary" -> summaryCorrectness(words, session);
+            case "show-players" -> showPlayersCorrectness(words, session);
+            case "uno" -> unoCorrectness(words, session);
+            case "stop-uno" -> stopUnoCorrectness(words, session);
             default -> throw new IncorrectCommand("Unknown command");
         };
     }
@@ -248,6 +254,30 @@ public final class CommandFactory {
         } catch (NumberFormatException e) {
             throw new IncorrectCommand("Game id must be a number");
         }
+    }
+
+    private static Command showPlayersCorrectness(List<String> tokens, Session session) throws IncorrectCommand {
+        checkSize(tokens.size(), SIZE_ONE);
+        return new ShowPlayersCommand(session);
+    }
+
+    private static Command unoCorrectness(List<String> tokens, Session session) throws IncorrectCommand {
+        checkSize(tokens.size(), SIZE_ONE);
+        return new UnoCommand(session);
+    }
+
+    private static Command stopUnoCorrectness(List<String> tokens, Session session) throws IncorrectCommand {
+        checkSize(tokens.size(), SIZE_THREE);
+        if (!tokens.get(TOKEN_ONE).equals("player")) {
+            throw new IncorrectCommand("Unrecognizable command");
+        }
+
+        String targetName = tokens.get(TOKEN_TWO);
+        if (targetName.isBlank()) {
+            throw new IncorrectCommand("Player display name cannot be blank");
+        }
+
+        return new StopUnoCommand(session, targetName);
     }
 
     private static void checkSize(int actualSize, int expectedSize) throws IncorrectCommand {

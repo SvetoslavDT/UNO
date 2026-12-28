@@ -49,8 +49,11 @@ public final class PlayJokerCommand implements Command {
         String displayName = session.getPlayer().getGameName();
 
         Card playedCard = game.playCardAction(username, cardId, Optional.of(colorType));
+        int cardsLeft = session.getPlayer().getDeck().getSize();
+        String suffix = game.isPlayerSpectating(username) ? " (finished!)"
+            : " (" + cardsLeft + (cardsLeft == 1 ? " card left)" : " cards left)");
         broadcastMessage = displayName + " played " + playedCard
-            + " and chose color " + colorType.toString().toLowerCase();
+            + " and chose color " + colorType.toString().toLowerCase() + suffix;
 
         if (game.isPlayerSpectating(username)) {
             String summary = game.getGameSummary().toString();

@@ -57,8 +57,11 @@ public class Game {
     private boolean clockWiseRotation;
     private int currentPlayerIndex;
     private ColorType currentColorType;
+    private String lastLoser;
 
     private boolean awaitingInitialColor;
+
+    private final Set<String> unoDeclared;
 
     public Game(String gameMaker, int maxNumberOfPlayers, long gameID) throws NumberOfPlayersError {
         if (maxNumberOfPlayers > MAXIMUM_PLAYERS || maxNumberOfPlayers < MINIMUM_PLAYERS) {
@@ -87,6 +90,8 @@ public class Game {
         this.currentColorType = null;
 
         this.awaitingInitialColor = false;
+
+        this.unoDeclared = new HashSet<>();
     }
 
     public void startGame()
@@ -150,9 +155,9 @@ public class Game {
         status = GameStatus.ENDED;
 
         if (!playerTurns.isEmpty()) {
-            String lastPlayer = playerTurns.getFirst();
-            gameSummary.addLoser(lastPlayer);
-            removePlayer(lastPlayer);
+            lastLoser = playerTurns.getFirst();
+            gameSummary.addLoser(lastLoser);
+            removePlayer(lastLoser);
         }
     }
 
@@ -224,7 +229,7 @@ public class Game {
     private void drawCard(String username) {
         if (drawDeck.getSize() == 0 && putDeck.getSize() > 1) {
             Card topCard = putDeck.getTopCard();
-            while(putDeck.getSize() > 0) {
+            while (putDeck.getSize() > 0) {
                 drawDeck.putCard(putDeck.getTopCard());
             }
             drawDeck.shuffleDeck();
@@ -234,6 +239,7 @@ public class Game {
         Card drawnCard = drawDeck.getTopCard();
         if (drawnCard != null) {
             players.get(username).drawCard(drawnCard);
+            unoDeclared.remove(username);
         }
     }
 
@@ -292,7 +298,7 @@ public class Game {
     }
 
     private void shufflePlayerCardsInDrawDeck(Deck playerDeck) {
-        for ( Card card: playerDeck.getCards()) {
+        for (Card card : playerDeck.getCards()) {
             drawDeck.shuffleCardIn(card, RANDOM);
         }
     }
@@ -314,6 +320,7 @@ public class Game {
         players.get(username).setInGame(Optional.empty());
         players.get(username).setGameName(null);
 
+        unoDeclared.remove(username);
         players.remove(username);
         playerTurns.remove(username);
         spectatingPlayers.remove(username);
@@ -487,6 +494,80 @@ public class Game {
 
     public GameSummary getGameSummary() {
         return gameSummary;
+    }
+
+    public void declareUno(String username) throws WrongInGameAction {
+        if (players.get(username).getDeck().getSize() != 1) {
+            throw new WrongInGameAction("You can declare UNO only when you have exactly 1 card");
+        }
+        if (unoDeclared.add(username)) {
+            throw new WrongInGameAction("You have already declared UNO");
+        }
+    }
+
+    public Player stopUno(String callerUsername, String targetDisplayName)
+        throws InvalidGameStatusForAction, PlayerNotInGame, WrongInGameAction {
+        throwExceptionIfGameHasNotStarted();
+        throwExceptionIfPlayerIsSpectating(callerUsername);
+        throwExceptionIfPlayerNotInGame(callerUsername);
+
+        String targetUsername = findUsernameByDisplayName(targetDisplayName);
+        if (targetUsername == null) {
+            throw new PlayerNotInGame("Player \"" + targetDisplayName + "\" is not active in this game");
+        }
+        if (targetUsername.equals(callerUsername)) {
+            throw new WrongInGameAction("You cannot call STOP UNO on yourself");
+        }
+
+        Player target = players.get(targetUsername);
+        if (target.getDeck().getSize() != 1) {
+            throw new WrongInGameAction("Player \"" + targetDisplayName + "\" does not have exactly 1 card");
+        }
+        if (unoDeclared.contains(targetUsername)) {
+            throw new WrongInGameAction("Player \"" + targetDisplayName + "\" has already declared UNO");
+        }
+
+        drawCards(targetUsername, TWO_CARDS_COUNT);
+        return target;
+    }
+
+    public String getPlayersInfo() throws InvalidGameStatusForAction {
+        if (status == GameStatus.ENDED) {
+            throw new InvalidGameStatusForAction("Game has already ended");
+        }
+
+        StringBuilder result = new StringBuilder();
+        result.append("Players in game ").append(gameID).append(":");
+
+        for (int i = 0; i < playerTurns.size(); i++) {
+            Player player = players.get(playerTurns.get(i));
+            int cardsCount = player.getDeck().getSize();
+            result.append(System.lineSeparator()).append("- ").append(player.getGameName());
+
+            if (status == GameStatus.STARTED) {
+                result.append(": ").append(cardsCount).append(cardsCount == 1 ? " card" : " cards");
+                if (unoDeclared.contains(player.getGameName())) {
+                    result.append(" [UNO]");
+                }
+                if (i == currentPlayerIndex) {
+                    result.append(" <- turn");
+                }
+            }
+        }
+
+        return result.toString();
+    }
+
+    public String getLastLoser() {
+        return lastLoser;
+    }
+
+    private String findUsernameByDisplayName(String displayName) {
+        return players.values().stream()
+            .filter(p -> displayName.equals(p.getGameName()))
+            .map(Player::getUsername)
+            .findFirst()
+            .orElse(null);
     }
 
     @Override
